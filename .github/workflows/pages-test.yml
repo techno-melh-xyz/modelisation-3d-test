@@ -1,6 +1,7 @@
 # Install only in techno-melh-xyz/modelisation-3d-test.
 # Settings > Pages > Source: GitHub Actions.
 name: Publier SolidCraft TEST
+run-name: SolidCraft TEST — compilation de pedagogie/recette
 
 on:
   workflow_dispatch:
