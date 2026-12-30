@@ -1,7 +1,7 @@
 # Install only in techno-melh-xyz/modelisation-3d-test.
 # Settings > Pages > Source: GitHub Actions.
 name: Publier SolidCraft TEST
-run-name: SolidCraft TEST — thème clair et vues pédagogiques
+run-name: SolidCraft TEST — recette et menuiserie
 
 on:
   workflow_dispatch:
@@ -22,16 +22,24 @@ jobs:
     if: github.repository == 'techno-melh-xyz/modelisation-3d-test' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: app
+            source_ref: pedagogie/recette
+          - variant: menuiserie
+            source_ref: pedagogie/menuiserie
     env:
       SOLIDCRAFT_TEST_BUILD: "1"
       TRUNK_VERSION: v0.21.14
       CARGO_TERM_COLOR: always
     steps:
-      - name: Récupérer la branche de recette
+      - name: Récupérer les sources de la version de test
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: techno-melh-xyz/modelisation-3d
-          ref: pedagogie/recette
+          ref: ${{ matrix.source_ref }}
           path: source
           persist-credentials: false
 
@@ -44,7 +52,7 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: "source -> target"
-          key: solidcraft-test
+          key: solidcraft-test-${{ matrix.variant }}
 
       - name: Installer Trunk
         run: |
@@ -61,13 +69,35 @@ jobs:
         working-directory: source/apps/solidcraft-web
         run: trunk build --release --public-url ./
 
-      - name: Préparer le site de recette
+      - name: Préparer la version de test
         run: |
           test -s source/dist/web/index.html
           test -n "$(find source/dist/web -type f -name '*.wasm' -size +0c -print -quit)"
-          mkdir -p site/app
-          cp -a source/dist/web/. site/app/
+          git -C source rev-parse HEAD > source/dist/web/source-commit.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solidcraft-test-${{ matrix.variant }}
+          path: source/dist/web/
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: solidcraft-test-app
+          path: site/app
+      - uses: actions/download-artifact@v4
+        with:
+          name: solidcraft-test-menuiserie
+          path: site/menuiserie
+      - name: Préparer les deux URL
+        run: |
           touch site/.nojekyll
+          cp site/app/source-commit.txt site/source-commit.txt
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
           cat > site/index.html <<'HTML'
           <!doctype html>
@@ -75,18 +105,18 @@ jobs:
           <meta name="robots" content="noindex,nofollow">
           <meta name="viewport" content="width=device-width,initial-scale=1">
           <title>SolidCraft TEST</title></head>
-          <body><h1>SolidCraft – Version de test</h1>
+          <body><h1>SolidCraft – Versions de test</h1>
           <p>Environnement de recette, indépendant du site des élèves.</p>
-          <p><a href="app/">Ouvrir SolidCraft TEST</a></p></body></html>
+          <p><a href="app/">Ouvrir SolidCraft TEST</a></p>
+          <p><a href="menuiserie/">Ouvrir SolidCraft Menuiserie TEST</a></p>
+          </body></html>
           HTML
-          git -C source rev-parse HEAD > site/source-commit.txt
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
-    needs: build
+    needs: assemble
     if: github.repository == 'techno-melh-xyz/modelisation-3d-test' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
