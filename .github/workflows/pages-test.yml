@@ -1,6 +1,6 @@
 # Install only in techno-melh-xyz/modelisation-3d-test.
 # Settings > Pages > Source: GitHub Actions.
-# Redéploiement TEST : générateur de caissons (31/12/2026).
+# Redéploiement TEST menuiserie : cadrage et épaisseurs (1981ae2).
 name: Publier SolidCraft TEST
 run-name: SolidCraft TEST — recette et menuiserie
 
