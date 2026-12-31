@@ -1,6 +1,6 @@
 # Install only in techno-melh-xyz/modelisation-3d-test.
 # Settings > Pages > Source: GitHub Actions.
-# Redéploiement TEST menuiserie : perçages et charnières (b1d5979).
+# Redéploiement TEST menuiserie : portes, jeux et perçages (10558d3).
 name: Publier SolidCraft TEST
 run-name: SolidCraft TEST — recette et menuiserie
 
